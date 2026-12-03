@@ -1,0 +1,48 @@
+@import "tailwindcss";
+
+@theme {
+  --color-brand-800: #6B1222;
+  --color-brand-900: #4A0C17;
+  --font-sans: 'Inter', sans-serif;
+}
+
+/* Custom 3D Layering & Glow Effects */
+.card-3d {
+  background: #ffffff;
+  border: 1px solid rgba(229, 231, 235, 0.8);
+  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05), 0 8px 10px -6px rgba(0, 0, 0, 0.01);
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.card-3d:hover {
+  transform: translateY(-5px) scale(1.01);
+  box-shadow: 0 20px 30px -10px rgba(107, 18, 34, 0.15), 0 10px 15px -5px rgba(0, 0, 0, 0.04);
+}
+
+.glass-card-3d {
+  background: rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  box-shadow: 0 15px 35px rgba(0, 0, 0, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+  transition: all 0.3s ease;
+}
+
+.glass-card-3d:hover {
+  background: rgba(255, 255, 255, 0.18);
+  transform: translateY(-3px);
+}
+
+.btn-3d {
+  transition: all 0.2s ease;
+  box-shadow: 0 4px 14px 0 rgba(107, 18, 34, 0.39);
+}
+
+.btn-3d:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(107, 18, 34, 0.54);
+}
+
+.btn-3d:active {
+  transform: translateY(1px);
+}
