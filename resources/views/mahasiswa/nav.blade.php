@@ -29,7 +29,6 @@
         </a>
     </div>
 
-    <!-- Profil User & Logout (Menempel rapi di bagian bawah sidebar tanpa tertimpa footer) -->
     <!-- Profil User & Logout (Dinamis sesuai User yang Login) -->
     <div
         class="p-4 border-t border-gray-100 space-y-3 bg-white/90 backdrop-blur-md shrink-0 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.02)]">

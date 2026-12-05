@@ -26,26 +26,68 @@
     </div>
 
     <!-- IKON NOTIFIKASI (TAMPIL UNTUK ADMIN & MAHASISWA) -->
-@auth
-    @if(in_array(Auth::user()->role, ['admin', 'mahasiswa']))
-        <div class="ml-auto flex items-center shrink-0">
-            <a href="{{ Auth::user()->role === 'admin' ? route('admin.notif') : url('/mahasiswa/notifikasi') }}"
-                class="relative p-2.5 rounded-xl hover:bg-white/10 transition duration-200"
-                title="Notifikasi"
-                aria-label="Notifikasi">
-                <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6 md:w-7 md:h-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
-                    <path stroke-linecap="round" stroke-linejoin="round"
-                        d="M15 17h5l-1.4-1.4A2 2 0 0 1 18 14.2V11a6 6 0 0 0-5-5.9V4a1 1 0 0 0-2 0v1.1A6 6 0 0 0 6 11v3.2a2 2 0 0 1-.6 1.4L4 17h5m6 0a3 3 0 0 1-6 0m6 0H9" />
-                </svg>
-                @if(isset($jumlahNotifikasi) && $jumlahNotifikasi > 0)
-                    <span class="absolute top-1 right-1 flex items-center justify-center min-w-4 h-4 px-1 text-[10px] font-bold text-white bg-red-500 rounded-full border border-brand-900">
-                        {{ $jumlahNotifikasi }}
-                    </span>
-                @endif
-            </a>
-        </div>
-    @endif
-@endauth
+    @auth
+        @if(in_array(Auth::user()->role, ['admin', 'mahasiswa']))
+            @php
+                if (isset($jumlahNotifikasi)) {
+                    $badgeCount = (int) $jumlahNotifikasi;
+                } elseif (Auth::user()->role === 'mahasiswa') {
+                    $now = now();
+                    $userId = Auth::id();
+
+                    $terlambatCount = \App\Models\Peminjaman::where('user_id', $userId)
+                        ->where('status', 'Disetujui')
+                        ->whereNull('waktu_pengembalian')
+                        ->whereNotNull('batas_pengembalian')
+                        ->where('batas_pengembalian', '<', $now)
+                        ->count();
+
+                    $belumDibacaCount = \App\Models\Peminjaman::where('user_id', $userId)
+                        ->whereNull('notif_dibaca_at')
+                        ->where(function ($q) use ($now) {
+                            $q->where('status', 'Ditolak')
+                                ->orWhere(function ($q2) use ($now) {
+                                    $q2->where('status', 'Disetujui')
+                                        ->whereNull('waktu_pengembalian')
+                                        ->where(function ($q3) use ($now) {
+                                            $q3->whereNull('batas_pengembalian')
+                                                ->orWhere('batas_pengembalian', '>=', $now);
+                                        });
+                                });
+                        })
+                        ->count();
+
+                    $badgeCount = $terlambatCount + $belumDibacaCount;
+                } else {
+                    $badgeCount = \App\Models\Peminjaman::where('status', 'Disetujui')
+                        ->whereNull('waktu_pengembalian')
+                        ->whereNotNull('batas_pengembalian')
+                        ->where('batas_pengembalian', '<', now())
+                        ->count();
+                }
+            @endphp
+
+            <div class="ml-auto flex items-center shrink-0">
+                <a href="{{ Auth::user()->role === 'admin' ? route('admin.notif') : url('/mahasiswa/notifikasi') }}"
+                    style="background-color: #ffffff; color: #4a0d16; opacity: 1;"
+                    class="relative p-2.5 rounded-2xl shadow-md hover:opacity-95 transition duration-200"
+                    title="Notifikasi"
+                    aria-label="Notifikasi">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6 md:w-7 md:h-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round"
+                            d="M15 17h5l-1.4-1.4A2 2 0 0 1 18 14.2V11a6 6 0 0 0-5-5.9V4a1 1 0 0 0-2 0v1.1A6 6 0 0 0 6 11v3.2a2 2 0 0 1-.6 1.4L4 17h5m6 0a3 3 0 0 1-6 0m6 0H9" />
+                    </svg>
+                    @if($badgeCount > 0)
+                        <span
+                            style="background-color: #e11d48; color: #ffffff; opacity: 1;"
+                            class="absolute -top-1.5 -right-1.5 flex items-center justify-center min-w-[20px] h-[20px] px-1 text-[11px] font-black leading-none rounded-full border-2 border-white shadow-sm">
+                            {{ $badgeCount }}
+                        </span>
+                    @endif
+                </a>
+            </div>
+        @endif
+    @endauth
 
 </header>
 

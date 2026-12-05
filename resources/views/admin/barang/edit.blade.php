@@ -19,7 +19,8 @@
         </div>
 
         <!-- Form Body dengan enctype untuk unggah file -->
-        <form id="formEditBarang" action="#" method="POST" enctype="multipart/form-data" class="space-y-4 text-xs font-bold text-gray-800">
+        <form id="formEditBarang" action="#" method="POST" enctype="multipart/form-data"
+            class="space-y-4 text-xs font-bold text-gray-800">
             @csrf
             @method('PUT')
 
@@ -64,7 +65,8 @@
                     <!-- 5. Kondisi -->
                     <div class="space-y-1">
                         <label class="text-gray-900">Kondisi</label>
-                        <select id="editKondisi" name="kondisi" required
+                        <select id="editKondisi" name="kondisi"
+                            onchange="sinkronStatusKondisi('editKondisi', 'editStatus')" required
                             class="w-full px-3.5 py-2.5 bg-white border border-gray-200 rounded-xl text-gray-800 focus:outline-none focus:border-brand-800 focus:ring-2 focus:ring-brand-800/20 shadow-sm transition-all cursor-pointer font-medium">
                             <option value="Baik">Baik</option>
                             <option value="Cukup">Cukup</option>
@@ -85,7 +87,8 @@
                     <!-- 7. Ganti Foto Barang (BARU) -->
                     <div class="space-y-1">
                         <label class="text-gray-900">Ganti Foto Barang (Opsional)</label>
-                        <input type="file" name="gambar" accept="image/*" class="w-full px-3 py-2 bg-white border border-gray-200 rounded-xl text-gray-600 file:mr-4 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:text-[11px] file:font-bold file:bg-brand-800 file:text-white hover:file:bg-brand-900 cursor-pointer shadow-sm">
+                        <input type="file" name="gambar" accept="image/*"
+                            class="w-full px-3 py-2 bg-white border border-gray-200 rounded-xl text-gray-600 file:mr-4 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:text-[11px] file:font-bold file:bg-brand-800 file:text-white hover:file:bg-brand-900 cursor-pointer shadow-sm">
                     </div>
 
                 </div>
@@ -98,7 +101,8 @@
                     <!-- Preview Gambar QR -->
                     <div
                         class="w-36 h-36 bg-white p-2.5 rounded-xl border border-gray-200 shadow-sm flex items-center justify-center">
-                        <img id="editQrImage" src="" alt="QR Code Aset" class="w-full h-full object-contain rounded-lg">
+                        <img id="editQrImage" src="" alt="QR Code Aset"
+                            class="w-full h-full object-contain rounded-lg">
                     </div>
 
                     <!-- Tombol Lihat / Unduh -->

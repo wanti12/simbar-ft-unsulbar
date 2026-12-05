@@ -11,6 +11,7 @@ use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Artisan;
 
 // ==========================================
 // LANDING PAGE & AUTENTIKASI
@@ -112,19 +113,21 @@ Route::middleware(['auth'])->group(function () {
         $userId = Auth::id();
         $now = now();
 
-        // 1. Terlambat mengembalikan
+        // 1. Terlambat mengembalikan (tetap tampil dan tetap dihitung sampai dikembalikan)
         $terlambats = Peminjaman::with('barang')
             ->where('user_id', $userId)
             ->where('status', 'Disetujui')
+            ->whereNull('waktu_pengembalian')
             ->whereNotNull('batas_pengembalian')
             ->where('batas_pengembalian', '<', $now)
             ->orderBy('batas_pengembalian', 'asc')
             ->get();
 
-        // 2. Pengajuan diterima (belum melewati batas kembali)
+        // 2. Pengajuan diterima (tetap tampil di halaman notifikasi)
         $diterimas = Peminjaman::with('barang')
             ->where('user_id', $userId)
             ->where('status', 'Disetujui')
+            ->whereNull('waktu_pengembalian')
             ->where(function ($q) use ($now) {
                 $q->whereNull('batas_pengembalian')
                     ->orWhere('batas_pengembalian', '>=', $now);
@@ -132,7 +135,7 @@ Route::middleware(['auth'])->group(function () {
             ->latest('updated_at')
             ->get();
 
-        // 3. Pengajuan ditolak (5 terbaru)
+        // 3. Pengajuan ditolak (tetap tampil di halaman notifikasi)
         $ditolaks = Peminjaman::with('barang')
             ->where('user_id', $userId)
             ->where('status', 'Ditolak')
@@ -140,7 +143,33 @@ Route::middleware(['auth'])->group(function () {
             ->take(5)
             ->get();
 
-        return view('mahasiswa.notif', compact('terlambats', 'diterimas', 'ditolaks'));
+        // Tandai notif ACC & Ditolak yang belum dibaca agar angkanya berkurang/habis setelah dibuka
+        Peminjaman::where('user_id', $userId)
+            ->whereNull('notif_dibaca_at')
+            ->where(function ($q) use ($now) {
+                $q->where('status', 'Ditolak')
+                    ->orWhere(function ($q2) use ($now) {
+                        $q2->where('status', 'Disetujui')
+                            ->whereNull('waktu_pengembalian')
+                            ->where(function ($q3) use ($now) {
+                                $q3->whereNull('batas_pengembalian')
+                                    ->orWhere('batas_pengembalian', '>=', $now);
+                            });
+                    });
+            })
+            ->update([
+                'notif_dibaca_at' => $now,
+            ]);
+
+        // Setelah dibuka, angka ACC & Ditolak menjadi 0; keterlambatan tetap dihitung
+        $jumlahNotifikasi = $terlambats->count();
+
+        return view('mahasiswa.notif', compact(
+            'terlambats',
+            'diterimas',
+            'ditolaks',
+            'jumlahNotifikasi'
+        ));
     })->name('mahasiswa.notif');
 });
 
@@ -184,6 +213,14 @@ Route::middleware(['auth'])->group(function () {
 });
 
 Route::get('/admin/pengajuan', function () {
+
+    Peminjaman::where('status', 'Pending')
+        ->where('waktu_mulai', '<=', now())
+        ->update([
+            'status' => 'Ditolak',
+            'alasan_penolakan' => 'Ditolak otomatis karena waktu peminjaman telah tiba/terlewati sebelum disetujui admin.',
+        ]);
+
     $pengajuans = Peminjaman::with(['user', 'barang'])
         ->where('status', 'Pending')
         ->orderBy('created_at', 'asc') // Urutkan dari yang paling awal mengajukan
@@ -193,7 +230,7 @@ Route::get('/admin/pengajuan', function () {
         ->flatten(1);
 
     return view('admin.pengajuan.index', compact('pengajuans'));
-});
+})->middleware('auth');
 
 Route::post('/admin/pengajuan/{id}/setujui', [PeminjamanController::class, 'setujui'])
     ->name('admin.pengajuan.setujui');
@@ -277,11 +314,3 @@ Route::put('/superadmin/kelola-pengguna/{id}', [UserController::class, 'update']
 Route::delete('/superadmin/kelola-pengguna/{id}', [UserController::class, 'destroy'])
     ->name('superadmin.users.destroy');
 
-// ==========================================
-// SCAN QR & ROUTE UJI COBA
-// ==========================================
-Route::get('/scan/barang/{kode}', [ScanController::class, 'handleScan']);
-
-Route::get('/tes1', function () {
-    return view('public.scan-auth');
-});

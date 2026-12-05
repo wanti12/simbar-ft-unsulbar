@@ -44,7 +44,6 @@
                     <div>
                         <span id="detailStok"
                             class="inline-flex items-center gap-1.5 bg-emerald-50 text-emerald-700 border border-emerald-200 px-3 py-1 rounded-full text-xs font-bold">
-                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
                             Tersedia
                         </span>
                     </div>

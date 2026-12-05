@@ -12,6 +12,8 @@ class PeminjamanController extends Controller
 {
     public function store(Request $request)
     {
+        $this->bersihkanPengajuanKadaluarsa();
+
         $request->validate([
             'barang_id' => 'required|exists:barangs,id',
             'waktu_mulai' => 'required|date',
@@ -21,8 +23,18 @@ class PeminjamanController extends Controller
 
         $barang = Barang::findOrFail($request->barang_id);
 
-        if ($barang->status !== 'Tersedia') {
-            return back()->with('error', 'Barang sedang tidak tersedia untuk dipinjam.');
+        if ($barang->kondisi === 'Perbaikan') {
+            return back()->with('error', 'Barang sedang dalam perbaikan sehingga tidak dapat dipinjam.');
+        }
+
+        $bentrokJadwal = Peminjaman::where('barang_id', $barang->id)
+            ->whereIn('status', ['Disetujui', 'Dipinjam'])
+            ->where('waktu_mulai', '<', $request->batas_pengembalian)
+            ->where('batas_pengembalian', '>', $request->waktu_mulai)
+            ->exists();
+
+        if ($bentrokJadwal) {
+            return back()->with('error', 'Rentang waktu yang dipilih bentrok dengan jadwal peminjaman yang sudah disetujui pada barang ini.');
         }
 
         Peminjaman::create([
@@ -38,48 +50,54 @@ class PeminjamanController extends Controller
     }
 
     public function setujui($id)
-{
-    return DB::transaction(function () use ($id) {
-        $peminjaman = Peminjaman::with('barang')->lockForUpdate()->findOrFail($id);
+    {
+        $this->bersihkanPengajuanKadaluarsa();
 
-        // Cegah jika sudah ada yang Disetujui di barang & waktu yang bentrok
-        $bentrok = Peminjaman::where('barang_id', $peminjaman->barang_id)
-            ->where('id', '!=', $peminjaman->id)
-            ->where('status', 'Disetujui')
-            ->where('waktu_mulai', '<', $peminjaman->batas_pengembalian)
-            ->where('batas_pengembalian', '>', $peminjaman->waktu_mulai)
-            ->exists();
+        return DB::transaction(function () use ($id) {
+            $peminjaman = Peminjaman::with('barang')->lockForUpdate()->findOrFail($id);
 
-        if ($bentrok) {
-            return back()->with('error', 'Gagal menyetujui: sudah ada peminjaman lain yang disetujui pada jadwal tersebut.');
-        }
+            if ($peminjaman->barang && $peminjaman->barang->kondisi === 'Perbaikan') {
+                return back()->with('error', 'Gagal menyetujui: barang sedang dalam perbaikan.');
+            }
 
-        // Setujui pengajuan ini
-        $peminjaman->update([
-            'status' => 'Disetujui',
-            'alasan_penolakan' => null,
-        ]);
+            // Cegah jika sudah ada peminjaman Disetujui / Dipinjam lain yang rentang waktunya beririsan
+            $sudahAktifBentrok = Peminjaman::where('barang_id', $peminjaman->barang_id)
+                ->where('id', '!=', $peminjaman->id)
+                ->whereIn('status', ['Disetujui', 'Dipinjam'])
+                ->where('waktu_mulai', '<', $peminjaman->batas_pengembalian)
+                ->where('batas_pengembalian', '>', $peminjaman->waktu_mulai)
+                ->exists();
 
-        if ($peminjaman->barang) {
-            $peminjaman->barang->update([
-                'status' => 'Dipinjam',
-            ]);
-        }
+            if ($sudahAktifBentrok) {
+                return back()->with('error', 'Gagal menyetujui: rentang waktu pengajuan ini bentrok dengan peminjaman yang sudah disetujui.');
+            }
 
-        // Otomatis tolak pengajuan Pending lain yang barang & waktunya bentrok
-        Peminjaman::where('barang_id', $peminjaman->barang_id)
-            ->where('id', '!=', $peminjaman->id)
-            ->where('status', 'Pending')
-            ->where('waktu_mulai', '<', $peminjaman->batas_pengembalian)
-            ->where('batas_pengembalian', '>', $peminjaman->waktu_mulai)
-            ->update([
-                'status' => 'Ditolak',
-                'alasan_penolakan' => 'Bentrok dengan jadwal peminjaman lainnya.',
+            // Setujui pengajuan yang dipilih
+            $peminjaman->update([
+                'status' => 'Disetujui',
+                'alasan_penolakan' => null,
             ]);
 
-        return back()->with('success', 'Pengajuan peminjaman berhasil disetujui.');
-    });
-}
+            if ($peminjaman->barang) {
+                $peminjaman->barang->update([
+                    'status' => 'Dipinjam',
+                ]);
+            }
+
+            // Tolak otomatis HANYA pengajuan Pending lain pada barang yang sama yang rentang waktunya beririsan
+            Peminjaman::where('barang_id', $peminjaman->barang_id)
+                ->where('id', '!=', $peminjaman->id)
+                ->where('status', 'Pending')
+                ->where('waktu_mulai', '<', $peminjaman->batas_pengembalian)
+                ->where('batas_pengembalian', '>', $peminjaman->waktu_mulai)
+                ->update([
+                    'status' => 'Ditolak',
+                    'alasan_penolakan' => 'Ditolak otomatis karena jadwal peminjaman bentrok dengan pengajuan lain yang telah disetujui.',
+                ]);
+
+            return back()->with('success', 'Pengajuan peminjaman berhasil disetujui dan pengajuan lain dengan jam yang bentrok otomatis ditolak.');
+        });
+    }
 
     public function tolak(Request $request, $id)
     {
@@ -141,11 +159,27 @@ class PeminjamanController extends Controller
         ]);
 
         if ($peminjaman->barang) {
-            $peminjaman->barang->update([
-                'status' => 'Tersedia',
-            ]);
+            $masihAdaAktif = Peminjaman::where('barang_id', $peminjaman->barang_id)
+                ->whereIn('status', ['Disetujui', 'Dipinjam'])
+                ->exists();
+
+            if (! $masihAdaAktif) {
+                $peminjaman->barang->update([
+                    'status' => 'Tersedia',
+                ]);
+            }
         }
 
-        return back()->with('success', 'Pengembalian barang berhasil dikonfirmasi dan status barang kembali Tersedia.');
+        return back()->with('success', 'Pengembalian barang berhasil dikonfirmasi.');
+    }
+
+    public function bersihkanPengajuanKadaluarsa(): void
+    {
+        Peminjaman::where('status', 'Pending')
+            ->where('waktu_mulai', '<=', now())
+            ->update([
+                'status' => 'Ditolak',
+                'alasan_penolakan' => 'Ditolak otomatis karena waktu peminjaman telah tiba/terlewati sebelum disetujui admin.',
+            ]);
     }
 }

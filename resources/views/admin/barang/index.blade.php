@@ -205,5 +205,18 @@
                 lucide.createIcons();
             }
         });
+
+
+        function sinkronStatusKondisi(kondisiId, statusId) {
+            const kondisiEl = document.getElementById(kondisiId);
+            const statusEl = document.getElementById(statusId);
+            if (!kondisiEl || !statusEl) return;
+
+            if (kondisiEl.value === 'Perbaikan') {
+                statusEl.value = 'Dipinjam';
+            } else if (statusEl.value === 'Dipinjam') {
+                statusEl.value = 'Tersedia';
+            }
+        }
     </script>
 @endpush

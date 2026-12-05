@@ -52,12 +52,13 @@
                     class="w-full px-4 py-3 bg-white border border-gray-200 rounded-2xl focus:outline-none focus:border-brand-800 focus:ring-2 focus:ring-brand-800/20 shadow-sm transition-all font-medium"></textarea>
             </div>
 
-            
+
 
             <!-- 5. Kondisi Barang -->
             <div class="space-y-1.5">
                 <label class="text-gray-900">Kondisi <span class="text-rose-500">*</span></label>
-                <select name="kondisi" required
+                <select name="kondisi" id="tambahKondisi"
+                    onchange="sinkronStatusKondisi('tambahKondisi', 'tambahStatus')" required
                     class="w-full px-4 py-3 bg-white border border-gray-200 rounded-2xl text-gray-800 focus:outline-none focus:border-brand-800 focus:ring-2 focus:ring-brand-800/20 shadow-sm transition-all cursor-pointer font-medium">
                     <option value="Baik">Baik</option>
                     <option value="Cukup">Cukup</option>
@@ -68,7 +69,7 @@
             <!-- 6. Status Awal -->
             <div class="space-y-1.5">
                 <label class="text-gray-900">Status <span class="text-rose-500">*</span></label>
-                <select name="status" required
+                <select name="status" id="tambahStatus" required
                     class="w-full px-4 py-3 bg-white border border-gray-200 rounded-2xl text-gray-800 focus:outline-none focus:border-brand-800 focus:ring-2 focus:ring-brand-800/20 shadow-sm transition-all cursor-pointer font-medium">
                     <option value="Tersedia">Tersedia</option>
                     <option value="Dipinjam">Dipinjam</option>

@@ -55,14 +55,22 @@
                                 $mulaiFmt = optional($pengajuan->waktu_mulai)->format('d M, H:i');
                                 $selesaiFmt = optional($pengajuan->batas_pengembalian)->format('d M, H:i');
 
-                                $bentrok = \App\Models\Peminjaman::where('barang_id', $pengajuan->barang_id)
+                                $adaPinjamanAktif = \App\Models\Peminjaman::where('barang_id', $pengajuan->barang_id)
                                     ->where('id', '!=', $pengajuan->id)
-                                    ->where('status', 'Disetujui')
-                                    ->where('waktu_mulai', '<', $pengajuan->batas_pengembalian)
-                                    ->where('batas_pengembalian', '>', $pengajuan->waktu_mulai)
+                                    ->whereIn('status', ['Disetujui', 'Dipinjam'])
+                                    ->whereNull('waktu_pengembalian')
+                                    ->when($pengajuan->waktu_mulai && $pengajuan->batas_pengembalian, function (
+                                        $query,
+                                    ) use ($pengajuan) {
+                                        $query
+                                            ->where('waktu_mulai', '<', $pengajuan->batas_pengembalian)
+                                            ->where('batas_pengembalian', '>', $pengajuan->waktu_mulai);
+                                    })
                                     ->exists();
 
-                                $statusBentrok = $bentrok ? 'Bentrok dengan Jadwal Lain' : 'Aman / Tidak Bentrok';
+                                $statusBentrok = $adaPinjamanAktif
+                                    ? 'Barang Sudah Memiliki Peminjaman Disetujui'
+                                    : 'Aman / Jadwal Tersedia';
                             @endphp
 
                             <tr

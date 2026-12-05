@@ -7,14 +7,12 @@ use Illuminate\Http\Request;
 
 class BarangController extends Controller
 {
-    // 1. Tampilkan Data Barang di Halaman Admin
     public function index()
     {
         $barangs = Barang::latest()->get();
         return view('admin.barang.index', compact('barangs'));
     }
 
-    // 2. Simpan Data Barang Baru
     public function store(Request $request)
     {
         $request->validate([
@@ -36,12 +34,14 @@ class BarangController extends Controller
         $nextId = $lastBarang ? $lastBarang->id + 1 : 1;
         $kodeBarang = 'SIMBAR-BRG-' . str_pad($nextId, 3, '0', STR_PAD_LEFT);
 
+        $statusFinal = $request->kondisi === 'Perbaikan' ? 'Dipinjam' : $request->status;
+
         Barang::create([
             'kode_barang' => $kodeBarang,
             'nama_barang' => $request->nama_barang,
             'deskripsi'   => $request->deskripsi,
             'kondisi'     => $request->kondisi,
-            'status'      => $request->status,
+            'status'      => $statusFinal,
             'lokasi'      => 'Ruang Staff Fakultas Teknik',
             'gambar'      => $namaGambar,
         ]);
@@ -58,16 +58,23 @@ class BarangController extends Controller
             'deskripsi'   => 'required|string',
             'kondisi'     => 'required|in:Baik,Cukup,Perbaikan',
             'status'      => 'required|in:Tersedia,Dipinjam',
-            'lokasi'      => 'required|string|max:100', // <-- Validasi lokasi
+            'lokasi'      => 'required|string|max:100',
             'gambar'      => 'nullable|image|mimes:jpeg,png,jpg,webp|max:2048',
         ]);
+
+        $statusFinal = $request->status;
+        if ($request->kondisi === 'Perbaikan') {
+            $statusFinal = 'Dipinjam';
+        } elseif ($barang->kondisi === 'Perbaikan' && $request->status === 'Dipinjam') {
+            $statusFinal = 'Tersedia';
+        }
 
         $data = [
             'nama_barang' => $request->nama_barang,
             'deskripsi'   => $request->deskripsi,
             'kondisi'     => $request->kondisi,
-            'status'      => $request->status,
-            'lokasi'      => $request->lokasi, // <-- Update lokasi
+            'status'      => $statusFinal,
+            'lokasi'      => $request->lokasi,
         ];
 
         if ($request->hasFile('gambar')) {
@@ -86,7 +93,6 @@ class BarangController extends Controller
         return redirect()->route('admin.barang.index')->with('success', 'Data barang berhasil diperbarui!');
     }
 
-    // 4. Hapus Data Barang
     public function destroy($id)
     {
         $barang = Barang::findOrFail($id);

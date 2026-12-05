@@ -19,13 +19,15 @@ class Peminjaman extends Model
         'waktu_pengembalian',
         'keperluan',
         'status',
-        'alasan_penolakan', // <-- ditaruh di sini
+        'alasan_penolakan',
+        'notif_dibaca_at',
     ];
 
     protected $casts = [
         'waktu_mulai' => 'datetime',
         'batas_pengembalian' => 'datetime',
         'waktu_pengembalian' => 'datetime',
+        'notif_dibaca_at' => 'datetime',
     ];
 
     public function user()
